@@ -1,0 +1,175 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+model User {
+  id String @id @default(uuid())
+  email String @unique
+  passwordHash String
+  name String
+  roles String[] @default(["CLIENT"])
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  profile Profile?
+  client ClientProfile?
+  members Member[]
+  messages Message[]
+  bookmarks Bookmark[]
+  blocks Block[] @relation("blocker")
+  blockedBy Block[] @relation("blocked")
+  reports Report[] @relation("reporter")
+  reportedBy Report[] @relation("reported")
+}
+model ClientProfile {
+  userId String @id
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  company String @default("")
+  description String @default("")
+  website String @default("")
+}
+model Profile {
+  id String @id @default(uuid())
+  userId String @unique
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  title String
+  bio String @default("")
+  avatarUrl String @default("")
+  city String @default("")
+  country String @default("India")
+  professionalType String @default("STUDENT")
+  experienceMonths Int @default(0)
+  hourlyRate Int?
+  currency String @default("INR")
+  availability String @default("AVAILABLE")
+  published Boolean @default(false)
+  updatedAt DateTime @updatedAt
+  categories ProfileCategory[]
+  skills ProfileSkill[]
+  tools ProfileTool[]
+  contacts Contact[]
+  socials Social[]
+  portfolios Portfolio[]
+  bookmarks Bookmark[]
+  @@index([published,availability])
+}
+model Category {
+  id String @id @default(uuid())
+  name String @unique
+  profiles ProfileCategory[]
+}
+model Skill {
+  id String @id @default(uuid())
+  name String @unique
+  profiles ProfileSkill[]
+}
+model Tool {
+  id String @id @default(uuid())
+  name String @unique
+  profiles ProfileTool[]
+}
+model ProfileCategory {
+  profileId String
+  categoryId String
+  profile Profile @relation(fields:[profileId],references:[id],onDelete:Cascade)
+  category Category @relation(fields:[categoryId],references:[id])
+  @@id([profileId,categoryId])
+  @@index([categoryId])
+}
+model ProfileSkill {
+  profileId String
+  skillId String
+  proficiency String
+  profile Profile @relation(fields:[profileId],references:[id],onDelete:Cascade)
+  skill Skill @relation(fields:[skillId],references:[id])
+  @@id([profileId,skillId])
+  @@index([skillId])
+}
+model ProfileTool {
+  profileId String
+  toolId String
+  proficiency String
+  profile Profile @relation(fields:[profileId],references:[id],onDelete:Cascade)
+  tool Tool @relation(fields:[toolId],references:[id])
+  @@id([profileId,toolId])
+  @@index([toolId])
+}
+model Contact {
+  id String @id @default(uuid())
+  profileId String
+  profile Profile @relation(fields:[profileId],references:[id],onDelete:Cascade)
+  kind String
+  value String
+  visibility String @default("PRIVATE")
+}
+model Social {
+  id String @id @default(uuid())
+  profileId String
+  profile Profile @relation(fields:[profileId],references:[id],onDelete:Cascade)
+  platform String
+  url String
+  visibility String @default("PRIVATE")
+}
+model Portfolio {
+  id String @id @default(uuid())
+  profileId String
+  profile Profile @relation(fields:[profileId],references:[id],onDelete:Cascade)
+  title String
+  description String @default("")
+  imageUrl String @default("")
+  projectUrl String @default("")
+}
+model Bookmark {
+  userId String
+  profileId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  profile Profile @relation(fields:[profileId],references:[id],onDelete:Cascade)
+  @@id([userId,profileId])
+}
+model Conversation {
+  id String @id @default(uuid())
+  directKey String @unique
+  updatedAt DateTime @updatedAt
+  members Member[]
+  messages Message[]
+}
+model Member {
+  conversationId String
+  userId String
+  conversation Conversation @relation(fields:[conversationId],references:[id],onDelete:Cascade)
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  lastReadAt DateTime?
+  @@id([conversationId,userId])
+  @@index([userId])
+}
+model Message {
+  id String @id @default(uuid())
+  conversationId String
+  senderId String
+  clientId String
+  content String
+  createdAt DateTime @default(now())
+  conversation Conversation @relation(fields:[conversationId],references:[id],onDelete:Cascade)
+  sender User @relation(fields:[senderId],references:[id])
+  @@unique([senderId,clientId])
+  @@index([conversationId,createdAt])
+}
+model Block {
+  blockerId String
+  blockedId String
+  blocker User @relation("blocker",fields:[blockerId],references:[id],onDelete:Cascade)
+  blocked User @relation("blocked",fields:[blockedId],references:[id],onDelete:Cascade)
+  @@id([blockerId,blockedId])
+}
+model Report {
+  id String @id @default(uuid())
+  reporterId String
+  reportedId String
+  reporter User @relation("reporter",fields:[reporterId],references:[id])
+  reported User @relation("reported",fields:[reportedId],references:[id])
+  reason String
+  status String @default("PENDING")
+  createdAt DateTime @default(now())
+}

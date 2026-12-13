@@ -1,0 +1,66 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# Next.js (web)
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Expo / React Native (mobile)
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+
+# Mobile signing / native artifacts
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+*.apk
+*.aab
+*.ipa
+local.properties
+android/
+ios/
+
+# Backend / database
+*.db
+*.sqlite
+*.sqlite3
+coverage/
+
+# Build / misc
+build/
+.turbo/
+.cache/
+.vercel
