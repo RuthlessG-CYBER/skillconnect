@@ -1,9 +1,0 @@
-{
-  "name": "skillconnect",
-  "private": true,
-  "scripts": {
-    "backend": "pnpm --dir backend dev",
-    "mobile": "pnpm --dir mobile start",
-    "web": "pnpm --dir web dev"
-  }
-}

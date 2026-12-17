@@ -1,4 +1,6 @@
-# SkillConnect — talent marketplace
+# SkillConnect — Talent Marketplace
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 Full-stack MVP with three apps sharing one Express REST API + Socket.IO + PostgreSQL/Prisma backend:
 
@@ -8,48 +10,70 @@ Full-stack MVP with three apps sharing one Express REST API + Socket.IO + Postgr
 
 One account can discover talent as a client and publish a freelancer profile. This is source code, not a hosted service.
 
+## License
+
+Copyright (c) 2026 SkillConnect
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ## Requirements
 
-Node.js 22+, pnpm, Docker with Compose (or an existing PostgreSQL database), and an Expo-compatible Android/iOS device or emulator for the mobile app.
+Node.js 22+, pnpm, and an existing PostgreSQL database (or run one locally). For the mobile app, an Expo-compatible Android/iOS device or emulator.
 
-## Setup
+## Local Development
 
-From the project root:
+Each service is independent — develop and deploy separately.
+
+### Backend
 
 ```bash
-pnpm install                 # backend + mobile (root workspace)
-pnpm --dir web install       # web has its own lockfile
-cp backend/.env.example backend/.env
-cp mobile/.env.example mobile/.env
-cp web/.env.example web/.env
-# Generate a unique local JWT secret:
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-# Paste that value into JWT_SECRET in backend/.env.
-docker compose up -d postgres
 cd backend
+pnpm install
+cp .env.example .env
+# Generate a unique JWT secret:
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+# Paste that value into JWT_SECRET in .env
+# Set DATABASE_URL to your PostgreSQL connection string
 pnpm db:generate
 pnpm db:migrate --name init
-pnpm db:seed
-pnpm dev
+pnpm db:seed      # optional: seed demo data
+pnpm dev          # http://localhost:4000
 ```
 
-The database container is bound to localhost port **5433**. Alternatively set `DATABASE_URL` to your own database and skip Docker.
-
-Check the API:
-
+Health check:
 ```bash
 curl http://localhost:4000/api/v1/health   # {"ok":true}
 ```
 
-### Website (web/)
+### Web
 
 ```bash
-pnpm --dir web dev      # http://localhost:3000
+cd web
+pnpm install
+cp .env.example .env
+# Set NEXT_PUBLIC_API_URL to backend URL (default: http://localhost:4000)
+pnpm dev          # http://localhost:3000
 ```
 
-`web/.env` sets `NEXT_PUBLIC_API_URL` (default `http://localhost:4000`). The backend's `CORS_ORIGINS` already includes `http://localhost:3000`. Pages: landing, sign in/register, discover with filters, profile detail, freelancer profile editor, client profile, saved freelancers, real-time chat (Socket.IO), account/blocks, and an admin moderation page for `ADMIN` users.
+The backend's `CORS_ORIGINS` should include `http://localhost:3000`.
 
-### Mobile (mobile/)
+### Mobile
 
 Expo SDK 58, TypeScript, Expo Router. Edit `mobile/.env`:
 
@@ -59,17 +83,25 @@ Expo SDK 58, TypeScript, Expo Router. Edit `mobile/.env`:
 
 ```bash
 cd mobile
-pnpm exec expo install --check
+pnpm install
 pnpm start
 ```
 
-Scan the QR with an SDK-compatible Expo Go client or a development build. For Android local builds configure the Android SDK and run `pnpm exec expo run:android`. Use HTTPS/WSS for deployment; plain HTTP is for local development only. Restart Metro after editing `.env`.
+Scan the QR with an SDK-compatible Expo Go client or a development build. For Android local builds, configure the Android SDK and run `pnpm exec expo run:android`. Use HTTPS/WSS for deployment; plain HTTP is for local development only. Restart Metro after editing `.env`.
 
-## Demo accounts
+## Deployment
+
+Each service can be deployed independently:
+
+- **Backend**: Use `backend/Dockerfile` or deploy to a Node.js platform (Render, Railway, etc.). Set `DATABASE_URL`, `JWT_SECRET`, `PORT`, and `CORS_ORIGINS` as environment variables. Run `prisma migrate deploy` on startup (the Dockerfile includes this).
+- **Web**: Use `web/Dockerfile` or deploy to Vercel/Netlify/Render. Set `NEXT_PUBLIC_API_URL` at build time. The Dockerfile builds with `output: "standalone"`.
+- **Mobile**: Build with EAS (`eas build`) and deploy to stores. Use EAS for OTA updates (`eas update`). Ensure your production API URL uses HTTPS/WSS.
+
+## Demo Accounts
 
 In `backend`, run `SEED_DEMO=true pnpm db:seed` only on a disposable development database. Both `editor@example.test` and `client@example.test` use password `DemoPassword123!`. Never enable demo seed in production.
 
-## Main flows
+## Main Flows
 
 1. Register, open Discover, search by keyword or filter by category/tool/skill/budget/availability.
 2. Open a profile, save it, or start a conversation. Messages persist in PostgreSQL and arrive over authenticated sockets.
@@ -82,6 +114,6 @@ In `backend`, run `SEED_DEMO=true pnpm db:seed` only on a disposable development
 - `cd mobile && pnpm exec tsc --noEmit && pnpm exec eslint . && pnpm exec expo export --platform web`
 - `cd backend && pnpm test:smoke` against a running disposable seeded database.
 
-## Remaining PRD gaps
+## Remaining PRD Gaps
 
 Email verification, password reset, refresh-token rotation, gallery uploads/object storage, education/work history, push notifications, message attachments, weighted/AI ranking, age verification, account deletion/retention, and deployment hardening are not implemented. Tokens expire after 12 hours. Messages are not end-to-end encrypted. Payments, bidding, reviews and escrow are intentionally outside this MVP. See `ARCHITECTURE.md` for the data model and API routes.

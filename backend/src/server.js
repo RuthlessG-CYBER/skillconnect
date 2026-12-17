@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-dotenv.config({ path: ".env.example" });
+dotenv.config({ path: ".env" });
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -7,7 +7,8 @@ import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
-import { PrismaClient } from "@prisma/client";
+import pkg from "@prisma/client";
+const { PrismaClient } = pkg;
 import { createServer } from "node:http";
 import { Server } from "socket.io";
 const db = new PrismaClient(),
