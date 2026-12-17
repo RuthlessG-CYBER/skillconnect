@@ -14,6 +14,7 @@ import { Server } from "socket.io";
 const db = new PrismaClient(),
   app = express(),
   server = createServer(app);
+app.set("trust proxy", true);
 const secret = process.env.JWT_SECRET;
 if (!secret || secret.length < 32 || secret.startsWith("replace-"))
   throw Error("Set a strong JWT_SECRET");
