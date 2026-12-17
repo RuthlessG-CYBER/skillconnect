@@ -60,7 +60,10 @@ const authLimit = rateLimit({ windowMs: 60000, limit: 15 });
 app.use("/api/v1/auth", authLimit);
 route("get", "/health", async (_, res) => {
   await db.$queryRaw`SELECT 1`;
-  res.json({ ok: true });
+  res.json({
+    message: "Welcome to SkillConnect API",
+    ok: true,
+  });
 });
 route("post", "/auth/register", async (req, res) => {
   const v = credentials
@@ -554,21 +557,18 @@ app.use((e, req, res, next) => {
       ? 400
       : e.status || { P2002: 409, P2003: 400, P2025: 404 }[e.code] || 500;
   if (status === 500) console.error(e);
-  res
-    .status(status)
-    .json({
-      error:
-        status === 500
-          ? "Internal server error"
-          : e instanceof z.ZodError
-            ? e.issues
-                .map((x) => x.path.join(".") + ": " + x.message)
-                .join("; ")
-            : e.code
-              ? "Database constraint violation"
-              : e.message,
-    });
+  res.status(status).json({
+    error:
+      status === 500
+        ? "Internal server error"
+        : e instanceof z.ZodError
+          ? e.issues.map((x) => x.path.join(".") + ": " + x.message).join("; ")
+          : e.code
+            ? "Database constraint violation"
+            : e.message,
+  });
 });
+
 server.listen(Number(process.env.PORT || 4000), "0.0.0.0", () =>
   console.log("SkillConnect API listening"),
 );
