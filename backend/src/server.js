@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 dotenv.config({ path: ".env" });
+import { createCaptchas } from "./captcha.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -58,6 +59,10 @@ const credentials = z.object({
     .transform((v) => v.toLowerCase()),
   password: z.string().min(8).max(72),
 });
+const captchas = createCaptchas();
+app.get("/api/v1/captcha", rateLimit({ windowMs: 60000, limit: 30 }), (_, res) => {
+  res.set("Cache-Control", "no-store").json(captchas.issue());
+});
 const authLimit = rateLimit({ windowMs: 60000, limit: 15 });
 app.use("/api/v1/auth", authLimit);
 route("get", "/health", async (_, res) => {
@@ -82,6 +87,8 @@ route("post", "/auth/register", async (req, res) => {
   res.status(201).json({ user: u, token: token(u) });
 });
 route("post", "/auth/login", async (req, res) => {
+  if (!captchas.consume(req.body?.captchaId, req.body?.captchaCode))
+    throw fail(400, "Incorrect or expired security code. Enter the new code.");
   const v = credentials.parse(req.body);
   const u = await db.user.findUnique({ where: { email: v.email } });
   if (!u?.active || !(await bcrypt.compare(v.password, u.passwordHash)))
@@ -402,6 +409,24 @@ route("get", "/conversations", async (req, res) => {
     orderBy: { updatedAt: "desc" },
     take: 100,
   });
+  // Match discovery visibility before including profile details in the inbox.
+  const userIds = [...new Set(rows.flatMap((c) => c.members.map((m) => m.userId)))];
+  const profiles = userIds.length
+    ? await db.profile.findMany({
+        where: { AND: [await searchable(req.user.id), { userId: { in: userIds } }] },
+        select: { userId: true, avatarUrl: true, title: true },
+      })
+    : [];
+  const byUser = new Map(profiles.map((p) => [p.userId, p]));
+  for (const row of rows) {
+    for (const member of row.members) {
+      const profile = byUser.get(member.userId);
+      if (profile) {
+        member.user.avatarUrl = profile.avatarUrl;
+        member.user.title = profile.title;
+      }
+    }
+  }
   res.json(rows);
 });
 route("get", "/conversations/:id/messages", async (req, res) => {

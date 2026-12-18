@@ -1,4 +1,4 @@
-export type User = { id: string; name: string; roles: string[] };
+export type User = { id: string; name: string; roles: string[]; avatarUrl?: string; title?: string };
 export type AuthResponse = { user: User; token: string };
 
 export type ProfileSummary = {
@@ -38,7 +38,7 @@ export type Metadata = {
 export type Conversation = {
   id: string;
   updatedAt: string;
-  members: { userId: string; user: User }[];
+  members: { userId: string; user: User; lastReadAt?: string | null }[];
   messages: Message[];
 };
 

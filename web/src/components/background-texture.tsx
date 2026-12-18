@@ -8,13 +8,12 @@ import DotGrid from "@/components/DotGrid";
  */
 export default function BackgroundTexture() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,oklch(0.92_0.04_185/0.7),transparent_70%)]" />
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
       <DotGrid
-        dotSize={4}
+        dotSize={3}
         gap={32}
-        baseColor="#b7d6d3"
-        activeColor="#0f766e"
+        baseColor="#ffffff"
+        activeColor="#ffffff"
         proximity={120}
         strength={0.8}
         bounce={0.45}
@@ -27,11 +26,10 @@ export default function BackgroundTexture() {
         glow={0.3}
         shape="square"
         fade={0.1}
-        opacity={0.5}
+        opacity={0.25}
         className="!h-full !w-full"
         style={{ height: "100%", width: "100%" }}
       />
-      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_0%,oklch(0.985_0.004_180/0.35)_40%,oklch(0.985_0.004_180/0.75)_100%)]" />
     </div>
   );
 }

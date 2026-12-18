@@ -3,7 +3,7 @@ import ChatClient from "./chat-client";
 
 async function ChatInner({ params }: { params: PageProps<"/messages/[id]">["params"] }) {
   const { id } = await params;
-  return <ChatClient id={id} />;
+  return <ChatClient key={id} id={id} />;
 }
 
 export default function ChatPage({ params }: PageProps<"/messages/[id]">) {

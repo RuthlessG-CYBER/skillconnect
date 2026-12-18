@@ -6,7 +6,10 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { ProfileSummary } from "@/lib/types";
-import { Avatar, Button, Card } from "@/components/site-ui";
+import { Avatar, Button } from "@/components/site-ui";
+import { Ellipsis } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DetailClient({ id }: { id: string }) {
@@ -29,6 +32,7 @@ export default function DetailClient({ id }: { id: string }) {
   }, [id, token]);
 
   async function act(fn: () => Promise<unknown>) {
+    setError("");
     try {
       await fn();
     } catch (e) {
@@ -36,54 +40,56 @@ export default function DetailClient({ id }: { id: string }) {
     }
   }
 
-  if (error) return <div className="border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>;
+  if (error && !p) return <div className="border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>;
   if (!p) return (
     <div className="mx-auto max-w-5xl space-y-4 py-4">
-      <Skeleton className="h-4 w-28 rounded-none" />
-      <div className="border border-border bg-card/80 p-5 sm:p-6">
-        <Skeleton className="h-3 w-32 rounded-none" />
+      <Skeleton className="h-4 w-28 rounded-xl" />
+      <div className="py-6">
+        <Skeleton className="h-3 w-32 rounded-xl" />
         <div className="mt-4 flex items-start gap-4">
-          <Skeleton className="size-[72px] rounded-none" />
+          <Skeleton className="size-[72px] rounded-xl" />
           <div className="flex-1 space-y-2">
-            <Skeleton className="h-7 w-48 rounded-none" />
-            <Skeleton className="h-4 w-36 rounded-none" />
-            <Skeleton className="h-4 w-24 rounded-none" />
+            <Skeleton className="h-7 w-48 rounded-xl" />
+            <Skeleton className="h-4 w-36 rounded-xl" />
+            <Skeleton className="h-4 w-24 rounded-xl" />
           </div>
         </div>
         <div className="mt-4 space-y-2">
-          <Skeleton className="h-4 w-full rounded-none" />
-          <Skeleton className="h-4 w-5/6 rounded-none" />
+          <Skeleton className="h-4 w-full rounded-xl" />
+          <Skeleton className="h-4 w-5/6 rounded-xl" />
         </div>
       </div>
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-x-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
-          <div className="border border-border bg-card/90 p-5 space-y-3">
-            <Skeleton className="h-4 w-28 rounded-none" />
-            <Skeleton className="h-4 w-full rounded-none" />
-            <Skeleton className="h-4 w-2/3 rounded-none" />
+          <div className="border-t py-6 space-y-3">
+            <Skeleton className="h-4 w-28 rounded-xl" />
+            <Skeleton className="h-4 w-full rounded-xl" />
+            <Skeleton className="h-4 w-2/3 rounded-xl" />
           </div>
         </div>
-        <div className="border border-border bg-card/90 p-5 space-y-3">
-          <Skeleton className="h-4 w-24 rounded-none" />
-          <Skeleton className="h-4 w-full rounded-none" />
-          <Skeleton className="h-4 w-3/4 rounded-none" />
+        <div className="border-t py-6 space-y-3">
+          <Skeleton className="h-4 w-24 rounded-xl" />
+          <Skeleton className="h-4 w-full rounded-xl" />
+          <Skeleton className="h-4 w-3/4 rounded-xl" />
         </div>
       </div>
     </div>
   );
 
+  const contacts = p.contacts.filter(c => c.visibility === "PUBLIC");
+  const socials = p.socials.filter(s => s.visibility === "PUBLIC");
   const isOwner = p.userId === user?.id;
   const location = [p.city, p.country].filter(Boolean).join(", ");
 
   return (
     <div className="mx-auto max-w-5xl py-4">
-      <Link href="/discover" className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary hover:underline">
+      <Link href="/discover" className="text-sm font-semibold text-primary hover:underline">
         ← Back to discover
       </Link>
       {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
 
-      <div className="mt-4 border border-border bg-card/80 p-5 sm:p-6">
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
+      <div className="py-6">
+        <p className="text-sm font-semibold text-primary">
           {p.professionalType.toLowerCase()} profile
         </p>
         <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -96,9 +102,9 @@ export default function DetailClient({ id }: { id: string }) {
             </div>
           </div>
           <div className="shrink-0 sm:text-right">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Hourly rate</p>
+            <p className="text-sm font-semibold text-muted-foreground">Hourly rate</p>
             <p className="mt-1 text-2xl font-extrabold text-primary">
-              {p.hourlyRate === null ? "Negotiable" : `₹${p.hourlyRate}`}
+              {p.hourlyRate === null ? "Negotiable" : `₹${p.hourlyRate.toLocaleString("en-IN")}/hr`}
             </p>
             <p className="text-xs font-semibold capitalize text-muted-foreground">{p.availability.toLowerCase()}</p>
           </div>
@@ -108,6 +114,7 @@ export default function DetailClient({ id }: { id: string }) {
           {p.experienceMonths} months experience
         </p>
 
+        {isOwner && <Link className="mt-5 inline-block font-semibold text-primary" href="/edit-profile">Edit your profile →</Link>}
         {!isOwner && (
           <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
             <Button
@@ -129,43 +136,44 @@ export default function DetailClient({ id }: { id: string }) {
                 })
               }
             />
-            <Button
-              secondary
-              title="Block"
-              onClick={() =>
-                act(async () => {
+            <DropdownMenu>
+              <DropdownMenuTrigger aria-label="More profile actions" className="grid size-11 place-items-center border bg-white"><Ellipsis size={20} /></DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => {setError(""); setReportOpen(true);}}>Report</DropdownMenuItem>
+                <DropdownMenuItem className="text-destructive" onClick={() => act(async () => {
+                  if (!window.confirm(`Block ${p.user.name}?`)) return;
                   await api("/blocks/" + p.userId, token, "PUT");
                   router.push("/discover");
-                })
-              }
-            />
-            <Button secondary title="Report" onClick={() => setReportOpen(true)} />
+                })}>Block</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         )}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_320px]">
+      <div className={contacts.length || socials.length ? "mt-4 grid gap-x-6 xl:grid-cols-[minmax(0,1fr)_320px]" : "mt-4"}>
         <div className="space-y-4">
-          <Card className="!my-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Expertise</p>
-            <h2 className="mt-2 font-bold text-foreground">Skills, tools & categories</h2>
+          <section className="border-t py-6">
+            <h2 className="text-xl font-semibold tracking-tight">Expertise</h2>
+            {!p.categories.length && !p.skills.length && !p.tools.length && <p className="mt-2 text-sm text-muted-foreground">No skills listed yet.</p>}
             <div className="mt-3 grid gap-1.5 text-sm text-foreground/80 sm:grid-cols-2">
               {p.categories.map((x) => <div key={x.categoryId}>• {x.category.name}</div>)}
               {p.skills.map((x) => <div key={x.skillId}>• {x.skill.name} — {x.proficiency.toLowerCase()}</div>)}
               {p.tools.map((x) => <div key={x.toolId}>• {x.tool.name} — {x.proficiency.toLowerCase()}</div>)}
             </div>
-          </Card>
+          </section>
 
           {p.portfolios.length > 0 && (
-            <Card className="!my-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Portfolio</p>
+            <section className="border-t py-6">
+              <p className="text-sm font-semibold text-muted-foreground">Portfolio</p>
               <h2 className="mt-2 font-bold text-foreground">Selected work</h2>
-              <div className="mt-4 space-y-4">
+              <div className="mt-4 divide-y">
                 {p.portfolios.map((x) => (
-                  <div key={x.id} className="border border-border bg-background/50 p-4">
+                  <div key={x.id} className="border-t py-4">
+                    {!x.imageUrl && <div aria-hidden className="mb-3 aspect-[4/3] bg-[repeating-linear-gradient(45deg,var(--accent)_0_32px,var(--primary)_32px_64px)]" />}
                     {x.imageUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={x.imageUrl} alt={x.title} className="mb-3 max-h-56 w-full object-cover" />
+                      <img src={x.imageUrl} alt={x.title} className="mb-3 aspect-[4/3] w-full object-cover" />
                     )}
                     <div className="font-semibold text-foreground">{x.title}</div>
                     {x.description && <p className="mt-1 text-sm text-muted-foreground">{x.description}</p>}
@@ -177,22 +185,22 @@ export default function DetailClient({ id }: { id: string }) {
                   </div>
                 ))}
               </div>
-            </Card>
+            </section>
           )}
         </div>
 
         <div className="space-y-4">
-          {(p.contacts.length > 0 || p.socials.length > 0) && (
-            <Card className="!my-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Contact & social</p>
+          {(contacts.length > 0 || socials.length > 0) && (
+            <section className="border-t py-6">
+              <p className="text-sm font-semibold text-muted-foreground">Contact & social</p>
               <h2 className="mt-2 font-bold text-foreground">Get in touch</h2>
-              <ul className="mt-3 space-y-2 text-sm">
-                {p.contacts.map((c) => (
+              <ul className="mt-3 space-y-2 text-sm wrap-anywhere">
+                {contacts.map((c) => (
                   <li key={c.id} className="text-foreground/80">
                     <span className="font-semibold">{c.kind}:</span> {c.value}
                   </li>
                 ))}
-                {p.socials.map((s) => (
+                {socials.map((s) => (
                   <li key={s.id}>
                     <a href={s.url} target="_blank" rel="noreferrer" className="font-semibold text-primary hover:underline">
                       {s.platform}: {s.url}
@@ -200,17 +208,18 @@ export default function DetailClient({ id }: { id: string }) {
                   </li>
                 ))}
               </ul>
-            </Card>
+            </section>
           )}
         </div>
       </div>
 
-      {reportOpen && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/40 p-4" onClick={() => setReportOpen(false)}>
-          <div className="w-full max-w-md border border-border bg-card p-6" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-bold text-foreground">Report {p.user.name}</h2>
-            <textarea
-              className="mt-3 w-full border border-input bg-background p-3 text-sm focus:border-primary focus:outline-none rounded-none"
+      <Dialog open={reportOpen} onOpenChange={setReportOpen}>
+        <DialogContent>
+            <DialogTitle>Report {p.user.name}</DialogTitle>
+            {error && <p role="alert" className="text-destructive">{error}</p>}
+            <label htmlFor="report-reason">Reason</label>
+            <textarea id="report-reason"
+              className="mt-3 w-full border border-input bg-background p-3 text-sm focus:border-primary focus:outline-none rounded-xl"
               rows={4}
               placeholder="Describe the issue…"
               value={reason}
@@ -231,9 +240,8 @@ export default function DetailClient({ id }: { id: string }) {
               />
               <Button secondary title="Cancel" onClick={() => setReportOpen(false)} />
             </div>
-          </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

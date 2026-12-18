@@ -7,9 +7,11 @@ export async function api<T = unknown>(
   token?: string | null,
   method = "GET",
   body?: unknown,
+  signal?: AbortSignal,
 ): Promise<T> {
   const res = await fetch(BASE + "/api/v1" + path, {
     method,
+    signal,
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: "Bearer " + token } : {}),

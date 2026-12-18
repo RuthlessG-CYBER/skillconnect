@@ -1,37 +1,48 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Building2, Globe, LoaderCircle, Save, TextAlignStart } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import RequireAuth from "@/components/auth-gate";
-import { Button, Card, Field } from "@/components/site-ui";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SettingsLoading, SettingsPage, SettingsSection } from "@/components/settings-ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 type Client = { company: string; description: string; website: string };
+const empty = { company: "", description: "", website: "" };
 
 function ClientInner() {
   const { token } = useAuth();
-  const [c, setC] = useState<Client>({ company: "", description: "", website: "" });
-  const [loaded, setLoaded] = useState(false);
+  const [saved, setSaved] = useState<Client>();
+  const [draft, setDraft] = useState<Client>(empty);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
     if (!token) return;
-    api<Client | null>("/client/me", token)
-      .then((d) => {
-        if (d) setC({ company: d.company || "", description: d.description || "", website: d.website || "" });
+    const controller = new AbortController();
+    api<Client | null>("/client/me", token, "GET", undefined, controller.signal)
+      .then(data => {
+        if (controller.signal.aborted) return;
+        const values = { company: data?.company ?? "", description: data?.description ?? "", website: data?.website ?? "" };
+        setSaved(values);
+        setDraft(values);
       })
-      .catch(() => {})
-      .finally(() => setLoaded(true));
-  }, [token]);
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [token, attempt]);
 
   async function save() {
     setBusy(true);
     setMsg("");
     try {
-      await api("/client/me", token, "PUT", c);
-      setMsg("Client profile saved.");
+      await api("/client/me", token, "PUT", draft);
+      setSaved(draft);
+      setMsg("Company profile saved.");
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Save failed");
     } finally {
@@ -39,44 +50,41 @@ function ClientInner() {
     }
   }
 
-  if (!loaded) return (
-    <div className="mx-auto max-w-5xl py-4 space-y-4">
-      <Skeleton className="h-4 w-24 rounded-none" />
-      <Skeleton className="h-10 w-56 rounded-none" />
-      <div className="border border-border bg-card/90 p-5 space-y-3"><Skeleton className="h-4 w-32 rounded-none" /><Skeleton className="h-10 w-full rounded-none" /><Skeleton className="h-24 w-full rounded-none" /><Skeleton className="h-10 w-full rounded-none" /></div>
-    </div>
-  );
-
+  const changed = saved && (saved.company !== draft.company || saved.website !== draft.website || saved.description !== draft.description);
   return (
-    <div className="mx-auto max-w-5xl py-4">
-      <div className="mb-6 border border-border bg-card/80 p-5 sm:p-6">
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">Client profile</p>
-        <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">Company profile</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Add your company details so freelancers know who they’re talking to.</p>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-        <Card className="!my-0">
-          <Field label="Company name" value={c.company} onChange={(v) => setC({ ...c, company: v })} placeholder="Your company name" />
-          <Field label="About your company" value={c.description} onChange={(v) => setC({ ...c, description: v })} multiline placeholder="What does your company do?" />
-          <Field label="Website (https://…)" value={c.website} onChange={(v) => setC({ ...c, website: v })} placeholder="https://..." />
-          {msg && <p className="mt-2 border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-semibold text-primary">{msg}</p>}
-          <div className="mt-4">
-            <Button title={busy ? "Saving..." : "Save client profile"} onClick={save} disabled={busy} />
-          </div>
-        </Card>
-        <div className="border border-border bg-card/70 p-5 h-fit">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Tip</p>
-          <p className="mt-3 text-sm text-muted-foreground">A clear company profile builds trust when you message freelancers.</p>
-        </div>
-      </div>
-    </div>
+    <SettingsPage title="Company profile" actions={saved && (
+      <>
+        <span role="status" className="mr-auto text-sm wrap-anywhere">{msg}</span>
+        <Button variant="outline" className="h-11 px-5" disabled={!changed || busy}
+          onClick={() => { setDraft(saved); setMsg(""); }}>Discard</Button>
+        <Button type="submit" form="company" className="h-11 px-5" disabled={!changed || busy}>
+          {busy ? <LoaderCircle className="animate-spin" /> : <Save />} Save changes
+        </Button>
+      </>
+    )}>
+      {!saved ? <SettingsLoading failed={failed} retry={() => { setFailed(false); setAttempt(n => n + 1); }} /> : (
+        <form id="company" onChange={() => setMsg("")} onSubmit={e => { e.preventDefault(); if (changed && !busy) save(); }}>
+          <fieldset disabled={busy} className="min-w-0">
+            <SettingsSection icon={Building2} title="Company name" description="Use the name freelancers will recognize.">
+              <Input aria-label="Company name" className="h-12" value={draft.company} maxLength={200}
+                onChange={e => setDraft({ ...draft, company: e.target.value })} placeholder="Your company name" />
+            </SettingsSection>
+            <SettingsSection icon={TextAlignStart} title="About your company" description="Describe your team, what you build and the projects you hire for.">
+              <Textarea aria-label="About your company" className="min-h-44 resize-y p-3" value={draft.description} maxLength={3000}
+                onChange={e => setDraft({ ...draft, description: e.target.value })} placeholder="What does your company do?" />
+              <p className="mt-2 text-right text-xs text-muted-foreground">{draft.description.length} / 3000</p>
+            </SettingsSection>
+            <SettingsSection icon={Globe} title="Website" description="Include the full link to your company website.">
+              <Input aria-label="Website" type="url" pattern="https?://.+" title="Enter a link starting with https:// or http://" maxLength={2000}
+                className="h-12" value={draft.website} onChange={e => setDraft({ ...draft, website: e.target.value })} placeholder="https://example.com" />
+            </SettingsSection>
+          </fieldset>
+        </form>
+      )}
+    </SettingsPage>
   );
 }
 
 export default function ClientProfilePage() {
-  return (
-    <RequireAuth>
-      <ClientInner />
-    </RequireAuth>
-  );
+  return <RequireAuth><ClientInner /></RequireAuth>;
 }

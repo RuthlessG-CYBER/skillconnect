@@ -41,7 +41,8 @@ erDiagram
 |---|---|---|
 | GET | /health | Database health |
 | POST | /auth/register | Register |
-| POST | /auth/login | Sign in |
+| GET | /captcha | Issue a single-use login challenge (id and PNG data URL) |
+| POST | /auth/login | Sign in with email, password, captchaId, and six-digit captchaCode string |
 | GET | /me | Current account |
 | GET | /metadata | Skills, categories, tools |
 | GET/PUT | /profile/me | View/replace own freelancer profile |
